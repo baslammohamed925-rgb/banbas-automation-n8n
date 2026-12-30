@@ -1,0 +1,96 @@
+{
+  "name": "BANBAS Automation · Consultas y revisión humana",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "9133d83f-7bfd-456f-a13d-79aa42cfe7fb",
+      "name": "Iniciar prueba",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -304,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n {json:{id:'DEMO-01',message:'Hola, quisiera reservar una cita para el viernes.'}},\n {json:{id:'DEMO-02',message:'¿Cuál es vuestro horario de atención?'}},\n {json:{id:'DEMO-03',message:'Necesito cancelar mi cita del lunes.'}},\n {json:{id:'DEMO-04',message:'Tengo una duda sobre mi factura.'}}\n];"
+      },
+      "id": "35330c34-f86e-41ff-9484-f89ac587cd0f",
+      "name": "Consultas ficticias",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -48,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(({json}) => {\n const t=json.message.toLowerCase();\n let categoria='otro', borrador='Gracias por escribirnos. El equipo revisará tu consulta.';\n if(/cancel/.test(t)){categoria='cancelacion';borrador='Hemos recibido tu solicitud de cancelación. El equipo comprobará tu reserva.';}\n else if(/reserv|cita/.test(t)){categoria='reserva';borrador='Gracias por tu interés. El equipo verificará disponibilidad y te responderá.';}\n else if(/horario/.test(t)){categoria='informacion';borrador='Gracias por tu consulta. Confirmaremos el horario actualizado.';}\n return {json:{...json,categoria,borrador,estado:'PENDIENTE_REVISION_HUMANA',enviado:false}};\n});"
+      },
+      "id": "806e2409-0cef-4623-96d1-5d043bcf17bc",
+      "name": "Clasificar y preparar borrador",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows=$input.all().map(i=>i.json);\nreturn [{json:{total:rows.length,pendientes:rows.filter(r=>r.estado==='PENDIENTE_REVISION_HUMANA').length,enviados:rows.filter(r=>r.enviado).length,resultados:rows}}];"
+      },
+      "id": "0f01df2a-5e6c-485b-904a-10088e445e28",
+      "name": "Resumen para revisión",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        496,
+        16
+      ]
+    }
+  ],
+  "connections": {
+    "Iniciar prueba": {
+      "main": [
+        [
+          {
+            "node": "Consultas ficticias",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultas ficticias": {
+      "main": [
+        [
+          {
+            "node": "Clasificar y preparar borrador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clasificar y preparar borrador": {
+      "main": [
+        [
+          {
+            "node": "Resumen para revisión",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "active": false,
+  "pinData": {}
+}
